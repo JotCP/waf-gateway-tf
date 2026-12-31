@@ -1,0 +1,67 @@
+# =============================================================================
+# Application Configuration
+# =============================================================================
+# This file controls both Docker deployment AND Check Point WAF configuration.
+# To add, remove, or modify applications, edit this file and run Deploy-Lab.ps1.
+#
+# Set enabled = false to disable an application (removes containers + WAF asset).
+# Set enabled = true to re-enable it (recreates everything automatically).
+# =============================================================================
+
+applications = {
+  juiceshop = {
+    enabled        = true
+    hostname       = "juice.waf.test"
+    container_port = 3000
+    backend_port   = 3000
+    protocol       = "http"
+    waf_policy     = "default"
+  }
+
+  dvwa = {
+    enabled        = true
+    hostname       = "dvwa.waf.test"
+    container_port = 80
+    backend_port   = 8081
+    protocol       = "http"
+    waf_policy     = "default"
+  }
+
+  demo = {
+    enabled        = true
+    hostname       = "demo.waf.test"
+    container_port = 80
+    backend_port   = 8082
+    protocol       = "http"
+    waf_policy     = "default"
+  }
+
+  wordpress = {
+    enabled        = true
+    hostname       = "wordpress.waf.test"
+    container_port = 80
+    backend_port   = 8083
+    protocol       = "http"
+    waf_policy     = "default"
+  }
+
+  genai = {
+    enabled        = true
+    hostname       = "genai.waf.test"
+    container_port = 8080
+    backend_port   = 8084
+    protocol       = "http"
+    waf_policy     = "default"
+  }
+}
+
+# GenAI-specific settings (only used when genai.enabled = true)
+genai_settings = {
+  model              = "smollm2:360m"     # Ollama model identifier
+  streaming          = false              # Disable streaming for WAF inspection
+  context_length     = 2048               # SLM context window
+  retain_model_cache = false              # Delete model data when GenAI is disabled
+  request_timeout    = 120                # Inference timeout in seconds
+  cpu_limit          = "2.0"              # CPU cores limit for Ollama
+  memory_limit       = "2g"               # Memory limit for Ollama
+}

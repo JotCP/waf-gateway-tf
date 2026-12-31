@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudGuard WAF Lab — Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; color: #333; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 2rem; }
+    .container { max-width: 640px; width: 100%; }
+    h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #1a1a2e; }
+    .badge { display: inline-block; background: #22c55e; color: #fff; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; margin-bottom: 1.5rem; }
+    .card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+    .card h2 { font-size: 1rem; margin-bottom: 1rem; color: #555; }
+    label { display: block; font-size: 0.85rem; color: #666; margin-bottom: 0.3rem; }
+    input, textarea { width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem; margin-bottom: 0.8rem; }
+    textarea { resize: vertical; min-height: 60px; }
+    button { background: #3b82f6; color: #fff; border: none; padding: 0.6rem 1.2rem; border-radius: 4px; font-size: 0.9rem; cursor: pointer; }
+    button:hover { background: #2563eb; }
+    .result { margin-top: 1rem; padding: 0.8rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px; display: none; font-size: 0.85rem; }
+    footer { margin-top: 2rem; font-size: 0.75rem; color: #999; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>CloudGuard WAF Lab</h1>
+    <span class="badge">Running</span>
+
+    <div class="card">
+      <h2>Application Info</h2>
+      <p><strong>Application:</strong> Nginx Demo</p>
+      <p><strong>Environment:</strong> Lab</p>
+      <p><strong>Protected by:</strong> Check Point CloudGuard WAF</p>
+    </div>
+
+    <div class="card">
+      <h2>Test Form</h2>
+      <form id="testForm" onsubmit="return handleSubmit(event)">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" placeholder="Enter your name" required>
+
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" placeholder="user@example.com" required>
+
+        <label for="message">Message</label>
+        <textarea id="message" name="message" placeholder="Type a message to test legitimate HTTP traffic"></textarea>
+
+        <button type="submit">Submit</button>
+      </form>
+      <div class="result" id="result"></div>
+    </div>
+
+    <footer>CloudGuard WAF Security Lab &mdash; For authorized testing only</footer>
+  </div>
+
+  <script>
+    function handleSubmit(e) {
+      e.preventDefault();
+      var r = document.getElementById('result');
+      r.style.display = 'block';
+      r.textContent = 'Request submitted successfully. Name: ' +
+        document.getElementById('name').value + ', Email: ' +
+        document.getElementById('email').value;
+      return false;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+networks:
+  frontend:
+    driver: bridge
+  dvwa-internal:
+    driver: bridge
+    internal: true
+  wordpress-internal:
+    driver: bridge
+    internal: true
+  genai-internal:
+    driver: bridge
+    internal: true
+
+volumes:
+  dvwa-db-data:
+  wordpress-db-data:
+  wordpress-data:
+  ollama-data:
+
+services:
+  # =========================================================================
+  # Juice Shop
+  # =========================================================================
+  juiceshop:
+    image: ${JUICESHOP_IMAGE:-bkimminich/juice-shop:latest}
+    container_name: juiceshop
+    restart: unless-stopped
+    ports:
+      - "${JUICESHOP_PORT:-3000}:3000"
+    networks:
+      - frontend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    profiles:
+      - juiceshop
+
+  # =========================================================================
+  # DVWA
+  # =========================================================================
+  dvwa:
+    image: ${DVWA_IMAGE:-vulnerables/web-dvwa:latest}
+    container_name: dvwa
+    restart: unless-stopped
+    ports:
+      - "${DVWA_PORT:-8081}:80"
+    environment:
+      - RECAPTCHA_PRIV_KEY=
+      - RECAPTCHA_PUB_KEY=
+      - SECURITY_LEVEL=low
+      - PHPIDS_ENABLED=0
+    depends_on:
+      dvwa-db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - dvwa-internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    profiles:
+      - dvwa
+
+  dvwa-db:
+    image: mariadb:10.11
+    container_name: dvwa-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DVWA_DB_PASSWORD}
+      MYSQL_DATABASE: dvwa
+      MYSQL_USER: dvwa
+      MYSQL_PASSWORD: ${DVWA_DB_PASSWORD}
+    volumes:
+      - dvwa-db-data:/var/lib/mysql
+    networks:
+      - dvwa-internal
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    profiles:
+      - dvwa
+
+  # =========================================================================
+  # Nginx Demo
+  # =========================================================================
+  demo:
+    image: ${DEMO_IMAGE:-nginx:stable-alpine}
+    container_name: demo
+    restart: unless-stopped
+    ports:
+      - "${DEMO_PORT:-8082}:80"
+    volumes:
+      - /opt/apps/demo-index.html:/usr/share/nginx/html/index.html:ro
+    networks:
+      - frontend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    profiles:
+      - demo
+
+  # =========================================================================
+  # WordPress
+  # =========================================================================
+  wordpress:
+    image: ${WORDPRESS_IMAGE:-wordpress:6-apache}
+    container_name: wordpress
+    restart: unless-stopped
+    ports:
+      - "${WORDPRESS_PORT:-8083}:80"
+    environment:
+      WORDPRESS_DB_HOST: wordpress-db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_CONFIG_EXTRA: |
+        define('FORCE_SSL_ADMIN', false);
+        if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
+          $_SERVER['HTTPS'] = 'on';
+        }
+        if (isset($_SERVER['HTTP_HOST'])) {
+          define('WP_HOME', 'http://' . $_SERVER['HTTP_HOST']);
+          define('WP_SITEURL', 'http://' . $_SERVER['HTTP_HOST']);
+        }
+    depends_on:
+      wordpress-db:
+        condition: service_healthy
+    volumes:
+      - wordpress-data:/var/www/html
+    networks:
+      - frontend
+      - wordpress-internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    profiles:
+      - wordpress
+
+  wordpress-db:
+    image: mariadb:10.11
+    container_name: wordpress-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+    volumes:
+      - wordpress-db-data:/var/lib/mysql
+    networks:
+      - wordpress-internal
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    profiles:
+      - wordpress
+
+  # =========================================================================
+  # GenAI Chatbot + Ollama
+  # =========================================================================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    networks:
+      - genai-internal
+    deploy:
+      resources:
+        limits:
+          cpus: "${GENAI_CPU_LIMIT:-2.0}"
+          memory: "${GENAI_MEMORY_LIMIT:-2g}"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    profiles:
+      - genai
+
+  genai:
+    image: ${GENAI_IMAGE:-genai-chatbot:latest}
+    build:
+      context: /opt/apps/genai
+      dockerfile: Dockerfile
+    container_name: genai
+    restart: unless-stopped
+    ports:
+      - "${GENAI_PORT:-8084}:8080"
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      MODEL_NAME: ${GENAI_MODEL:-smollm2:360m}
+      STREAMING: ${GENAI_STREAMING:-false}
+      CONTEXT_LENGTH: ${GENAI_CONTEXT_LENGTH:-2048}
+      REQUEST_TIMEOUT: ${GENAI_TIMEOUT:-120}
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - frontend
+      - genai-internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    profiles:
+      - genai

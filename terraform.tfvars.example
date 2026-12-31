@@ -1,0 +1,37 @@
+# =============================================================================
+# Check Point CloudGuard WAF Lab — Main Configuration
+# =============================================================================
+# Copy this file to terraform.tfvars and edit the values below.
+# Only the REQUIRED parameters need to be changed for a standard deployment.
+# =============================================================================
+
+# --------------- REQUIRED ---------------
+
+# Your public IP address(es) with /32 — REQUIRED for security.
+# Find your IP: https://checkip.amazonaws.com
+# Example: ["203.0.113.42/32"]
+trusted_cidrs = ["YOUR_PUBLIC_IP/32"]
+
+# --------------- OPTIONAL ---------------
+
+# AWS
+# aws_region   = "eu-west-3"
+# aws_profile  = null
+
+# Project naming
+# project_name = "aws-waf-lab"
+# environment  = "lab"
+
+# EC2 instance types
+# waf_instance_type     = "t3.small"
+# backend_instance_type = "t3.large"
+
+# Check Point Infinity Next
+# inext_region     = "eu"
+# waf_profile_name = "aws-waf-lab-profile"
+# waf_default_mode = "Learn"      # "Learn" (detect) or "Prevent"
+
+# Network CIDRs
+# vpc_cidr            = "10.100.0.0/16"
+# public_subnet_cidr  = "10.100.1.0/24"
+# private_subnet_cidr = "10.100.2.0/24"

@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+
+exec > >(tee /var/log/app-bootstrap.log) 2>&1
+echo "=== Backend Bootstrap started at $(date -u) ==="
+
+# Install Docker
+apt-get update -y
+apt-get install -y ca-certificates curl gnupg jq unzip
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+chmod a+r /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list
+apt-get update -y
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+systemctl enable docker
+systemctl start docker
+
+# Ensure SSM Agent
+snap install amazon-ssm-agent --classic 2>/dev/null || true
+systemctl enable snap.amazon-ssm-agent.amazon-ssm-agent.service
+systemctl start snap.amazon-ssm-agent.amazon-ssm-agent.service
+
+# Create app directories
+mkdir -p /opt/apps/genai/static
+
+echo "=== Backend Bootstrap completed at $(date -u) ==="
